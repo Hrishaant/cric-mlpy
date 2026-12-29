@@ -1,3 +1,21 @@
+RECONNECT UPDATE   |   FRIENDS R2
+
+Extract to a NEW folder. This creates a separate Worker with its own link.
+Your previous server and old invites will not change. Only the host needs
+to run setup. Everyone should use the new link after setup.
+
+For short interruptions the server now resends up to 96 recent frames of
+opponent input from memory on rejoin. The reconnect window is 15 seconds.
+Recovery is best effort. A server restart, hibernation, a longer outage or
+a browser crash can still interrupt a match. Setup automatically tests a
+guest disconnect, five missed inputs and a return to play.
+
+This targets freezes after a dropped connection. The JavaScript call stack
+error is still undiagnosed. In Chrome, press Ctrl+Shift+J, open Console
+settings and enable Preserve log before the match. If the error occurs,
+expand the first red RangeError and capture the first few function names
+and file locations. Hide private links, codes, names and credentials.
+
 CRICKET 07   |   TWO PRIVATE 1v1 ROOMS
 
 Only one person needs to run setup. Use an existing free Cloudflare account
@@ -18,7 +36,7 @@ WINDOWS
 
 PLAY
 Open the link in Friends-Link.txt. Select Play Multiplayer, type a name,
-keep region and delay on Auto, then Create room. Check for "Friends" next
+keep region and delay on Auto, then Create room. Check for "Friends R2" next
 to the server location. This label comes from your own Worker. If it
 appears, send the invite link to one opponent. If the invite drops the
 netplay parameter, have the opponent open Friends-Link.txt's URL and

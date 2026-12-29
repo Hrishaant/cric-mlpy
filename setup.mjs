@@ -44,6 +44,6 @@ async function main(){
   writeFileSync('Friends-Link.txt',game+'\r\n');
   writeFileSync('Play Cricket 07.url','[InternetShortcut]\r\nURL='+game+'\r\n');
   console.log('\nServer test passed. Friends-Link.txt contains your private group link.\n'+game);
-  console.log('\nOpen it in Chrome or Edge. Create a room and look for "Friends" beside the server location.\nIf missing, the public game may not be using your server. Share only the link, never this folder.');
+  console.log('\nOpen it in Chrome or Edge. Create a room and look for "Friends R2" beside the server location.\nIf missing, the public game may not be using your server. Share only the link, never this folder.');
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1});

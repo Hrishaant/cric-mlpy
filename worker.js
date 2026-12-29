@@ -78,7 +78,31 @@ const REJOIN_GRACE_MS = 15000;
 // (fixing the player count and input delay), then every input/hash batch a peer sends is relayed to the
 // others. Uses WebSocket hibernation; the lobby lives in the sockets' attachments and durable storage.
 export class NetplayRoom {
-  constructor(ctx) { this.ctx = ctx; }
+  constructor(ctx) {
+    this.ctx = ctx;
+    // Two short, in-memory histories. The native ring has 512 slots and the
+    // maximum input delay is 30 frames. Never resend ancient inputs.
+    this.inputs = [new Map(), new Map()];
+    this.latest = [-1, -1];
+  }
+
+  remember(slot, rows) {
+    const history = this.inputs[slot];
+    if (!Array.isArray(rows) || !history) return;
+    for (const row of rows) {
+      if (!Array.isArray(row) || row.length !== 8 || row[0] !== slot ||
+          !row.every(Number.isFinite) || !Number.isSafeInteger(row[1]) || row[1] < 0) continue;
+      const frame = row[1];
+      if (frame <= this.latest[slot] - 96) continue;
+      if (frame > this.latest[slot]) {
+        const prev = this.latest[slot];
+        this.latest[slot] = frame;
+        if (frame - prev >= 96) history.clear();
+        else for (let f = prev + 1; f <= frame; f++) history.delete(f - 96);
+      }
+      history.set(frame, row);
+    }
+  }
 
   async fetch(request) {
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
@@ -107,7 +131,7 @@ export class NetplayRoom {
     const started = (await this.ctx.storage.get('started')) || null;
     const players = this.peers().map(({ slot, name, version, rtt, p2p, via }) => ({ slot, name, version, rtt, p2p: p2p || {}, via }))
       .sort((a, b) => a.slot - b.slot);
-    const colo = (await this.where()) + ' - Friends';
+    const colo = (await this.where()) + ' - Friends R2';
     for (const p of this.peers()) this.send(p.ws, { t: 'lobby', you: p.slot, host: p.slot === 0, players, started, colo });
   }
 
@@ -137,6 +161,10 @@ export class NetplayRoom {
       delete away[slot];
       await this.ctx.storage.put('away', away);
       this.send(ws, { t: 'rejoined', slot });
+      // The original client replays only its own side on reconnect.
+      // Restore the opponent's inputs too. Repeated frames are idempotent.
+      const recent = Array.from(this.inputs[1-slot].values()).sort((a,b) => a[1]-b[1]);
+      if (recent.length) this.send(ws, { t: 'in', d: recent, h: [] });
       return;
     }
     if (me.slot < 0) return;
@@ -151,6 +179,9 @@ export class NetplayRoom {
       if (versions.size > 1) { this.send(ws, { t: 'error', msg: 'Players have different game builds or files; everyone must reload the page.' }); return; }
       const slots = peers.map((p) => p.slot).sort((a, b) => a - b);
       if (slots.some((s, i) => s !== i)) { this.send(ws, { t: 'error', msg: 'Waiting for the player list to settle; try again.' }); return; }
+      if (peers.length !== 2) return;
+      this.inputs.forEach(h => h.clear());
+      this.latest.fill(-1);
       const started = { players: peers.length, delay: Math.max(2, Math.min(30, Number(msg.delay) || 6)) };
       await this.ctx.storage.put('started', started);
       for (const p of peers) this.send(p.ws, { t: 'start', ...started, you: p.slot });
@@ -167,7 +198,8 @@ export class NetplayRoom {
       if (!(await this.ctx.storage.get('started'))) await this.lobby();
       return;
     }
-    if (msg.t === 'in') {   // relay as-is to everyone else
+    if (msg.t === 'in') {
+      this.remember(me.slot, msg.d);
       for (const p of this.peers()) if (p.slot !== me.slot) try { p.ws.send(data); } catch { /* closed */ }
     }
   }

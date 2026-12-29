@@ -6,7 +6,7 @@ const origin = 'https://cricket07.dhaiwat.com';
 export async function verify(base) {
   const sockets=[];
   const get=(url, Origin=origin)=>fetch(url,{headers:{Origin},signal:AbortSignal.timeout(12000),redirect:'error'});
-  async function player(code,name,host) {
+  async function player(code,name,host,rejoin=false) {
     const res=await get(base+'_netplay_ticket');
     assert.equal(res.status,200,'Ticket request failed, HTTP '+res.status);
     assert.equal(res.headers.get('access-control-allow-origin'),origin);
@@ -18,7 +18,7 @@ export async function verify(base) {
     let failure='';
     const send=m=>ws.send(JSON.stringify(m));
     ws.on('error',e=>{failure=e.message});
-    ws.on('open',()=>send({t:'hello',name,version:'test-v1'}));
+    ws.on('open',()=>send(rejoin?{t:'rejoin',slot:1,version:'test-v1'}:{t:'hello',name,version:'test-v1'}));
     ws.on('message',m=>messages.push(JSON.parse(m.toString())));
     async function wait(type,predicate=()=>true) {
       for(let i=0;i<750;i++){
@@ -30,10 +30,14 @@ export async function verify(base) {
       }
       throw Error('Timed out waiting for '+type);
     }
+    if (rejoin) {
+      await wait('rejoined');
+      return {wait,send,messages};
+    }
     const lobby=await wait('lobby');
     assert.equal(lobby.host,host);
-    assert.match(lobby.colo,/ - Friends$/);
-    return {wait,send,messages};
+    assert.match(lobby.colo,/ - Friends R2$/);
+    return {wait,send,messages,code,close:()=>new Promise(done=>{ws.once('close',done);ws.close()})};
   }
   try {
     assert.equal((await get(new URL('/_netplay_ticket',base))).status,404);
@@ -63,5 +67,17 @@ export async function verify(base) {
       assert.deepEqual(p.messages.filter(m=>m.t==='in').map(m=>m.d[0][2]),[10*r+2-i]);
     }
     console.log('PASS  Controller input reached only the intended opponents in both directions');
+    const [a,b]=rooms[0];
+    await b.close();
+    await sleep(300);
+    a.send({t:'in',d:[2,3,4,5,6].map(f=>[0,f,f+20,0,0,0,0,16667]),h:[]});
+    a.send({t:'ping',ts:123});
+    await a.wait('pong',m=>m.ts===123);
+    const back=await player(b.code,'Guest1',false,true);
+    const replay=await back.wait('in',m=>m.d.some(row=>row[1]===6));
+    assert.deepEqual(replay.d.map(row=>row[2]),[1,22,23,24,25,26]);
+    back.send({t:'in',d:[[1,7,27,0,0,0,0,16667]],h:[]});
+    await a.wait('in',m=>m.d[0][2]===27);
+    console.log('PASS  Guest rejoined, recovered five missed inputs and resumed sending');
   } finally {for(const ws of sockets)ws.terminate()}
 }
