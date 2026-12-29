@@ -1,0 +1,14 @@
+node_modules/
+.wrangler/
+.env*
+.dev.vars*
+.friends*.json
+*.log
+*.jsonl
+*.url
+*Link*.txt
+*secret*.json
+*.zip
+*.bundle
+*.wasm
+*.exe
