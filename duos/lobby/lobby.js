@@ -20,7 +20,7 @@
     const a = names.filter(s => s.startsWith('[A] ')).length;
     const b = names.filter(s => s.startsWith('[B] ')).length;
     const ready = a === 2 && b === 2 && names.length === 4;
-    indicator.textContent = 'Team A  '+a+'/2    ·    Team B  '+b+'/2    ·    '+(ready ? 'Choose the same teams in game' : 'Waiting for four players');
+    indicator.textContent = 'Team A  '+a+'/2    ·    Team B  '+b+'/2    ·    '+(ready ? (location.hash==='#pairs' ? 'Two team controllers · T to pass' : 'Choose the same teams in game') : 'Waiting for four players');
     start.disabled = !ready;
     start.textContent = ready ? 'Start 2v2 test' : 'Waiting for four players';
     if (message.textContent.startsWith('This is a 1v1 game:')) message.textContent = '';

@@ -41,9 +41,11 @@ async function main(){
     catch(e){if(n===4)throw e;console.log('Waiting for server...');await sleep(6500)}
   }
   const game='https://cricket07.dhaiwat.com/?netplay='+base;
-  writeFileSync('Duos-Link.txt',game+'\r\n');
-  writeFileSync('Play Duos.url','[InternetShortcut]\r\nURL='+game+'\r\n');
-  console.log('\nServer test passed. Duos-Link.txt contains your private group link.\n'+game);
-  console.log('\nOpen it in Chrome or Edge. Load duos\\lobby as an unpacked Chrome extension and refresh the page, create a room and look for "Friends 2v2" beside the server location.\nIf missing, the public game may not be using your server. Share only the link, never this folder.');
+  writeFileSync('Four-Pads-Link.txt',game+'\r\n');
+  const pairs=game+'#pairs';
+  writeFileSync('Duos-Link.txt',pairs+'\r\n');
+  writeFileSync('Play Duos.url','[InternetShortcut]\r\nURL='+pairs+'\r\n');
+  console.log('\nServer test passed. Duos-Link.txt contains your private group link.\n'+pairs);
+  console.log('\nOpen it in Chrome or Edge. All four players must load duos\\lobby as an unpacked Chrome extension and refresh the page, create a room and look for "Friends 2v2" beside the server location.\nIf missing, the public game may not be using your server. Share only the link, never this folder.');
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1});

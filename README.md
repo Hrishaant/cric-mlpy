@@ -1,24 +1,36 @@
-# Cricket 07 friends server
+# Cricket 07 with friends
 
-The original two-player server and the R2 reconnect update are tagged `friends-v1` and `friends-r2`. Branch `backup/cricket07-1v1` ends at R2. Run Start.cmd in a clean folder for R2. See README.txt for its instructions. No original game files are included.
+The [1v1 backup](https://github.com/Hrishaant/cric-mlpy/tree/backup/cricket07-1v1) and main keep the two-player server with reconnect support. The [original two-player version](https://github.com/Hrishaant/cric-mlpy/commit/5778306cf1588e1f9106333c54d06835e69b94dc) is also in the history. For 1v1 run Start.cmd and see README.txt. There are no EA assets or credentials here.
 
-## Four-controller experiment
+## 2v2 with one batter per teammate
 
-Branch `feature/cricket07-2v2` adds an independent Worker, a host lobby helper and a test with four simulated players. All 1v1 files remain unchanged. This experiment gives one controller to each player. The lobby can pair people but cannot assign the in-game sides. The PC build still needs a real match test. Automatic strike changes, alternate overs and split bowling and fielding are not implemented by this server.
+Use this experimental branch for four people on four computers. Each side shares one in-game controller. Choose which batter belongs to each teammate. When the strike changes, the active player presses **T** once between deliveries. The small bar on the game stage shows who has control. The partner cannot take over mid-shot. The game does not report the striker to this helper, so you make the call.
 
-### Setup for the host
+| Event | Action |
+| --- | --- |
+| Teams and menus | A1 and B1 start in control. Put controller 1 on A and controller 2 on B. |
+| Single or triple | Press T if the other batter faces the next ball. |
+| Wicket | The person whose batter got out takes the replacement. Use T if needed to match the next striker. |
+| End of over | Check the next striker. A single on the last ball usually leaves the same person facing. The bowling side can pass to the next bowler with T. |
+| Short network drop | Wait for recovery without reloading. A permanent departure requires a fresh room. |
 
-1. Extract into a fresh folder. Use Node.js 24 or newer on Windows and run Start-Duos.cmd. Authorize Cloudflare on your own account. This publishes a separate Worker with its own private link. It does not update your 1v1 server. The checks connect four synthetic players and disconnect one to test recovery.
-2. In Chrome open chrome://extensions or in Edge open edge://extensions. Enable Developer mode, click Load unpacked and choose the duos/lobby folder. Only the host needs this helper. It adjusts the lobby on the project website only for generated Duos links. It has no network or storage code. To remove it, remove Friends 2v2 lobby from Extensions.
-3. Open or refresh the game using the new URL in duos/Duos-Link.txt. Check for the 2v2 hint. Each player needs a matching game build and files. Share only the play URL and room code with friends. Do not share the deployed folder. Anyone with that URL can use the server.
-4. Create a room. The host gets A1. Your partner can type [A] Sam as their name, and opponents can enter [B] Pat and [B] Lee. Unmarked names take the first open seat. If you have the wrong team, leave and rejoin before starting. Guests without the helper may see the original 1v1 warning. Check that the location ends with Friends 2v2. Wait for both counts to reach 2/2 and click Start 2v2 test.
-5. On the game's side selection screen move controllers 1 and 3 to A and 2 and 4 to B. Verify four distinct controllers and try one over each way. If the game only accepts one controller per side, stop here. A different control scheme will be needed. A successful lobby test alone does not prove that the PC game supports two teammates.
-6. If the hint, team labels or start button are missing, check that the public page still has compatible multiplayer controls. The helper cannot restore a removed multiplayer client. To return to 1v1 open your previous link.
+There is no automatic score reading, automatic bowler change, split fielding, or AI takeover. Only the active player's pad controls that team. The group should test a short match first. A full game on the public site has not been verified.
 
-### Scope of the tests
+## Setup
 
-The server checks verify two seats per side, blocking premature starts and extra players, delivery along all 12 controller paths, and replay after a short disconnection. Recovery uses the last 96 input frames from each other player held in memory, with a 15-second rejoin window. Hibernation or restart can clear this history. The tests use WebSockets without rendering the game. They cannot certify WebRTC, the public site's current UI, game synchronization or in-game team logic.
+1. The host downloads this branch as a ZIP and extracts it to a fresh folder. Use Node.js 24 or newer on Windows. Run Start-Duos.cmd and sign in to your own Cloudflare account. This publishes a separate Worker. Existing 1v1 deployments stay unchanged. The automated checks run on the server.
+2. **All four players** need the duos/lobby folder from this branch. Each player opens chrome://extensions or edge://extensions, switches on Developer mode, chooses Load unpacked and selects the folder containing manifest.json. If updating, click Reload on the extension. The helper runs only on the Cricket 07 site and activates on matching Duos links. It uses the page's own multiplayer transport.
+3. Send your friends only the new URL in duos/Duos-Link.txt. Keep the final **#pairs** on the URL. Never send the host's configured folder. Anyone with the URL can use the server. Each player needs the same browser build and matching game files they own.
+4. Open or refresh that URL. Check for **Pairs enabled** on all four devices. If the hint is absent, stop and check the URL, helper and website compatibility. The helper cannot restore a disabled or removed multiplayer client.
+5. Host creates the room and gets A1. Everyone uses the same private URL and room code. The host's teammate types [A] Sam as their name. Opponents can use [B] Pat and [B] Lee. Names without a prefix take the first open seat. Check the Friends 2v2 label and team counts. Start when both show 2/2. Keep the delay on Auto for the first test.
+6. Use the table above to test handoffs, including one on each side and one after a wicket. If a browser shows a different active player or an out-of-sync warning, start a new room and capture the first console error. Redact private links and tickets.
 
-For a local server test, run npm ci at the root and start Wrangler in duos with its own development secrets NETPLAY_SECRET and GROUP_KEY. Call verify from duos/check.mjs with the local base URL ending in /GROUP_KEY_VALUE/. Use fresh test secrets. The helper is intentionally scoped to deployed Duos URLs.
+For the original four-controller experiment use duos/Four-Pads-Link.txt without #pairs. Only the host needs the lobby helper for that mode. Try pads 1 and 3 on A and 2 and 4 on B if supported by the game. Do not mix modes in one room. To return to 1v1 use your separate 1v1 URL.
 
-The server is adapted from Dhaiwat Pandya's MIT-licensed room server. See LICENSE and README.txt for attribution and the upstream revision.
+## Technical notes
+
+The open browser port's RcNetplay exchanges all four network seats. In shared mode each local simulation sees two team pads and an extra neutral local slot for frame timing. The helper collects a sample from each seat, switches the active seat only on an agreed frame, and sends the game the same pair of pad states with a fixed 60 Hz simulation step. A handoff inserts one neutral input frame to release held buttons. All four clients must keep supplying inputs. Poor connectivity on any one of them can therefore still stall play.
+
+Run **node --test duos/pairs.test.mjs** for the offline handoff tests. Setup also checks four seats, rejection of early starts and excess players, all 12 input paths and rejoining. Input history covers 96 recent frames per peer in memory with a 15-second rejoin window. Hibernation, restart or longer outages can still interrupt the match.
+
+This branch was tested locally with simulated controllers and the published transport. The tests do not cover an actual match, graphics, scorekeeping or WebRTC performance. This is an experimental controller adapter for the MIT-licensed browser project. See LICENSE and README.txt for attribution.

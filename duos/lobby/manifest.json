@@ -1,11 +1,27 @@
 {
   "manifest_version": 3,
   "name": "Friends 2v2 lobby",
-  "version": "0.1.0",
-  "description": "Show team counts and a four-player start button on your private Cricket 07 Duos server.",
-  "content_scripts": [{
-    "matches": ["https://cricket07.dhaiwat.com/*"],
-    "js": ["lobby.js"],
-    "run_at": "document_idle"
-  }]
+  "version": "0.2.0",
+  "description": "Four-person Duos lobby with optional shared team controls on private Cricket 07 Duos links.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://cricket07.dhaiwat.com/*"
+      ],
+      "js": [
+        "lobby.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://cricket07.dhaiwat.com/*"
+      ],
+      "js": [
+        "pairs.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    }
+  ]
 }
